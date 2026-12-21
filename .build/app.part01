@@ -1,0 +1,162 @@
+atus = 'draft';
+    if (!STATUS[d.type]) d.type = 'invoice';
+    return d;
+  }
+
+  /* ---------------- Print sheet ---------------- */
+
+  var printRoot = null;
+
+  function ensurePrintRoot() {
+    if (!printRoot || !document.body.contains(printRoot)) {
+      printRoot = document.getElementById('jm-print-root');
+      if (!printRoot) {
+        printRoot = document.createElement('div');
+        printRoot.id = 'jm-print-root';
+        document.body.appendChild(printRoot);
+      }
+    }
+    return printRoot;
+  }
+
+  function bizContactLine(biz) {
+    var parts = [];
+    if (biz.phone) parts.push(esc(biz.phone));
+    if (biz.email) parts.push(esc(biz.email));
+    if (biz.website) parts.push(esc(biz.website));
+    return parts.join(' &nbsp;·&nbsp; ');
+  }
+
+  function buildPrintSheet(doc, biz) {
+    var c = doc.customer || {};
+    var t = compute(doc);
+    var isInv = doc.type !== 'estimate';
+    var title = isInv ? 'INVOICE' : 'ESTIMATE';
+    var noun = isInv ? 'Invoice' : 'Estimate';
+    var h = [];
+
+    // Header
+    h.push('<div class="jm-sheet">');
+    h.push('<header class="jm-sheet-head"><div class="jm-s-business">');
+    h.push('<div class="jm-s-bizname">' + esc(biz.name || DEFAULT_BUSINESS.name) + '</div>');
+    if (biz.owner) h.push('<div class="jm-s-bizline">Owner: ' + esc(biz.owner) + '</div>');
+    var contact = bizContactLine(biz);
+    if (contact) h.push('<div class="jm-s-bizline">' + contact + '</div>');
+    if (biz.serviceArea) h.push('<div class="jm-s-bizline">Service area: ' + esc(biz.serviceArea) + '</div>');
+    h.push('</div><div class="jm-s-doctitle">');
+    h.push('<div class="jm-s-title">' + title + '</div>');
+    h.push('<div class="jm-s-sub">' + esc(doc.number || '—') + '</div>');
+    h.push('</div></header>');
+    h.push('<div class="jm-s-bar"></div>');
+
+    // Bill to + dates
+    h.push('<section class="jm-s-meta"><div class="jm-s-billto">');
+    h.push('<div class="jm-s-label">' + (isInv ? 'Bill To' : 'Prepared For') + '</div>');
+    h.push('<div class="jm-s-cname">' + esc(c.name || 'Customer') + '</div>');
+    if (c.address) h.push('<div class="jm-s-custline">' + esc(c.address).replace(/\n/g, '<br>') + '</div>');
+    if (c.phone) h.push('<div class="jm-s-custline">' + esc(c.phone) + '</div>');
+    if (c.email) h.push('<div class="jm-s-custline">' + esc(c.email) + '</div>');
+    h.push('</div><div class="jm-s-dates">');
+    h.push('<div><span>' + noun + ' #</span><strong>' + esc(doc.number || '—') + '</strong></div>');
+    h.push('<div><span>Date</span><strong>' + fmtDate(doc.date) + '</strong></div>');
+    if (isInv) {
+      h.push('<div><span>Due date</span><strong>' + fmtDate(doc.dueDate) + '</strong></div>');
+    } else {
+      h.push('<div><span>Valid until</span><strong>' + fmtDate(doc.validUntil) + '</strong></div>');
+    }
+    h.push('<div><span>Status</span><strong>' + statusLabel(doc.type, doc.status) + '</strong></div>');
+    h.push('</div></section>');
+
+    // Line items
+    var lines = (doc.lines || []).filter(function (l) {
+      return l.service || l.description || toNum(l.unitPrice);
+    });
+    if (!lines.length) lines = [blankLine()];
+    h.push('<table class="jm-s-table"><thead><tr>');
+    h.push('<th>Description</th><th class="jm-s-num">Qty</th><th class="jm-s-num">Unit Price</th><th class="jm-s-num">Amount</th>');
+    h.push('</tr></thead><tbody>');
+    lines.forEach(function (l) {
+      var desc = '';
+      if (l.service) desc += '<div class="jm-s-svc">' + esc(l.service) + '</div>';
+      if (l.description) desc += '<div class="jm-s-desc">' + esc(l.description).replace(/\n/g, '<br>') + '</div>';
+      if (!desc) desc = '<div class="jm-s-desc">&nbsp;</div>';
+      h.push('<tr><td>' + desc + '</td>');
+      h.push('<td class="jm-s-num">' + esc(l.qty || '') + '</td>');
+      h.push('<td class="jm-s-num">' + money(toNum(l.unitPrice)) + '</td>');
+      h.push('<td class="jm-s-num jm-s-amt">' + money(lineTotal(l)) + '</td></tr>');
+    });
+    h.push('</tbody></table>');
+
+    // Totals
+    h.push('<div class="jm-s-totalswrap"><table class="jm-s-totals"><tbody>');
+    h.push('<tr><td>Subtotal</td><td>' + money(t.subtotal) + '</td></tr>');
+    if (isInv) {
+      if (t.rate > 0) h.push('<tr><td>Tax (' + esc(fmtPct(t.rate)) + '%)</td><td>' + money(t.tax) + '</td></tr>');
+      h.push('<tr class="jm-s-totalrow"><td>Total</td><td>' + money(t.total) + '</td></tr>');
+      if (t.amountPaid > 0) h.push('<tr><td>Amount paid</td><td>-' + money(t.amountPaid) + '</td></tr>');
+      h.push('<tr class="jm-s-duerow"><td>Balance due</td><td>' + money(t.balanceDue) + '</td></tr>');
+    } else {
+      h.push('<tr class="jm-s-totalrow"><td>Total</td><td>' + money(t.total) + '</td></tr>');
+      if (t.deposit > 0) {
+        h.push('<tr class="jm-s-duerow"><td>Deposit due on acceptance</td><td>' + money(t.deposit) + '</td></tr>');
+        h.push('<tr><td>Balance after deposit</td><td>' + money(t.remaining) + '</td></tr>');
+      }
+    }
+    h.push('</tbody></table></div>');
+
+    // Notes and payment
+    if (doc.notes && String(doc.notes).trim()) {
+      h.push('<div class="jm-s-block"><h3>Notes</h3><p>' + esc(doc.notes) + '</p></div>');
+    }
+    if (isInv && doc.paymentInstructions && String(doc.paymentInstructions).trim()) {
+      h.push('<div class="jm-s-block"><h3>Payment Instructions</h3><p>' + esc(doc.paymentInstructions) + '</p></div>');
+    }
+    if (!isInv) {
+      h.push('<div class="jm-s-sign">');
+      h.push('<div class="jm-s-signline">Accepted by (signature)</div>');
+      h.push('<div class="jm-s-signline jm-s-signshort">Date</div>');
+      h.push('</div>');
+    }
+
+    // Footer
+    h.push('<div class="jm-s-foot"><strong>' + esc(biz.name || DEFAULT_BUSINESS.name) + '</strong> · ' +
+      (biz.phone ? esc(biz.phone) + ' · ' : '') +
+      (biz.website ? esc(biz.website) + ' · ' : '') +
+      'Thank you for your business!</div>');
+    h.push('</div>');
+    return h.join('');
+  }
+
+  function printDocument(doc, biz) {
+    var pr = ensurePrintRoot();
+    pr.innerHTML = buildPrintSheet(doc, biz);
+    document.body.classList.add('jm-printing');
+
+    var cleaned = false;
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      document.body.classList.remove('jm-printing');
+      global.removeEventListener('afterprint', cleanup);
+    }
+    global.addEventListener('afterprint', cleanup);
+
+    setTimeout(function () {
+      try {
+        global.print();
+      } catch (e) { /* ignore */ }
+      // Safety cleanup for browsers that do not fire afterprint.
+      setTimeout(cleanup, 800);
+    }, 40);
+  }
+
+  /* ================= App instance ================= */
+
+  function createApp(container, options) {
+    if (!container) throw new Error('JoegettaMobetta.mount: container element is required');
+    var opts = options || {};
+    var toolOpt = (opts.tool === 'invoice' || opts.tool === 'estimate') ? opts.tool : 'both';
+    var prefix = opts.storagePrefix || 'jm_tools_';
+    var K = {
+      biz: prefix + 'business',
+      docs: p

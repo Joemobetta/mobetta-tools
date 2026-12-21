@@ -1,6 +1,6 @@
 /* Joegetta Mobetta LLC tools — service worker.
    Caches the app files so the tools open and work offline. */
-var CACHE = 'jmb-tools-v1';
+var CACHE = 'jmb-tools-v2';
 var ASSETS = [
   './',
   './index.html',

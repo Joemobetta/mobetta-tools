@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Joegetta Mobetta LLC — Invoice &amp; Estimate Maker</title>
+  <meta name="description" content="Free invoice and estimate maker for Joegetta Mobetta LLC. Works offline on phone and desktop.">
+  <meta name="theme-color" content="#1f6f4a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="JM Tools">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="jm-standalone">
+  <div id="app"></div>
+  <noscript>These tools need JavaScript. Turn it on in your browser to use the invoice and estimate maker.</noscript>
+  <script src="app.js"></script>
+  <script>
+    // Standalone page: mount both tools into #app.
+    window.jmApp = JoegettaMobetta.mount(document.getElementById('app'), { tool: 'both' });
+
+    // Offline support (PWA). Only for the standalone page, not for embedded admin mounts.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

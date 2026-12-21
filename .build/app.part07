@@ -1,0 +1,32 @@
+     lsSet(K.biz, business);
+          if (state.bizBuilt) bizPanel.innerHTML = bizPanelHTML();
+          render();
+        }
+      },
+      printCurrent: printCurrent,
+      destroy: function () {
+        flushSavedDrafts();
+        clearTimeout(state.bizTimer);
+        Object.keys(state.saveTimers).forEach(function (k) { clearTimeout(state.saveTimers[k]); });
+        root.removeEventListener('input', onInput);
+        root.removeEventListener('change', onChange);
+        root.removeEventListener('click', onClick);
+        document.removeEventListener('visibilitychange', onVisibility);
+        global.removeEventListener('beforeunload', beforeUnload);
+        if (root.parentNode) root.parentNode.removeChild(root);
+      }
+    };
+  }
+
+  /* ---------------- Public API ---------------- */
+
+  global.JoegettaMobetta = {
+    version: VERSION,
+    services: SERVICES.slice(),
+    defaultBusiness: JSON.parse(JSON.stringify(DEFAULT_BUSINESS)),
+    mount: function (container, options) {
+      var el = typeof container === 'string' ? document.querySelector(container) : container;
+      return createApp(el, options);
+    }
+  };
+})(window);

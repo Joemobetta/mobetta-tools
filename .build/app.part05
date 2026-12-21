@@ -1,0 +1,189 @@
+        (t.deposit > 0 ? '<span>Deposit <strong>' + money(t.deposit) + '</strong></span>' : '');
+        }
+        var addr = c.address ? String(c.address).split('\n')[0] : '';
+        return '<article class="jm-item">' +
+          '<div class="jm-item-top"><span class="jm-item-num">' + esc(d.number || '—') + '</span>' +
+            '<span class="jm-status jm-st-' + esc(d.status) + '">' + statusLabel(d.type, d.status) + '</span></div>' +
+          '<div class="jm-item-cust">' + esc(c.name || 'No customer name') + '</div>' +
+          '<div class="jm-item-meta">' + esc(meta) + (addr ? ' · ' + esc(addr) : '') + '</div>' +
+          '<div class="jm-item-money">' + moneyLine + '</div>' +
+          '<div class="jm-item-actions">' +
+            '<button type="button" class="jm-btn jm-btn-primary" data-act="open" data-id="' + esc(d.id) + '">Open</button>' +
+            '<button type="button" class="jm-btn" data-act="print-saved" data-id="' + esc(d.id) + '">Print</button>' +
+            '<button type="button" class="jm-btn" data-act="duplicate" data-id="' + esc(d.id) + '">Duplicate</button>' +
+            '<button type="button" class="jm-btn jm-btn-danger-ghost" data-act="delete" data-id="' + esc(d.id) + '">Delete</button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    function listHTML() {
+      var isInv = state.tool !== 'estimate';
+      var noun = isInv ? 'invoice' : 'estimate';
+      return '<div class="jm-list">' +
+        '<div class="jm-search"><input type="search" data-role="search" value="' + esc(state.search) + '" placeholder="Search ' + noun + 's by number, name, address, service…" aria-label="Search saved ' + noun + 's" autocomplete="off"></div>' +
+        '<div class="jm-summary" data-role="listsummary"></div>' +
+        '<div data-role="listbody"></div>' +
+      '</div>';
+    }
+
+    function renderListBody() {
+      var shown = filteredDocs();
+      var sum = root.querySelector('[data-role="listsummary"]');
+      var body = root.querySelector('[data-role="listbody"]');
+      if (sum) sum.innerHTML = listSummaryHTML(shown);
+      if (body) body.innerHTML = listBodyHTML(shown);
+    }
+
+    /* ---------------- Render ---------------- */
+
+    function render() {
+      root.querySelector('[data-role="brandname"]').textContent = business.name || DEFAULT_BUSINESS.name;
+      root.querySelector('[data-role="brandsub"]').textContent = toolOpt === 'both'
+        ? 'Invoice & Estimate Maker'
+        : (toolOpt === 'estimate' ? 'Estimate Maker' : 'Invoice Maker');
+
+      Array.prototype.forEach.call(root.querySelectorAll('[data-act="tool"]'), function (b) {
+        var on = b.getAttribute('data-tool') === state.tool;
+        b.classList.toggle('jm-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-act="view"]'), function (b) {
+        b.classList.toggle('jm-on', b.getAttribute('data-view') === state.view);
+      });
+
+      bizPanel.hidden = !state.showBiz;
+      var bizBtn = root.querySelector('[data-act="toggle-biz"]');
+      if (bizBtn) bizBtn.setAttribute('aria-expanded', state.showBiz ? 'true' : 'false');
+
+      updateCounts();
+
+      if (state.view === 'saved') {
+        mainEl.innerHTML = listHTML();
+        renderListBody();
+      } else {
+        mainEl.innerHTML = editorHTML();
+        updateTotalsUI();
+        updateStatusUI();
+        updateSaveState();
+      }
+    }
+
+    /* ---------------- Actions ---------------- */
+
+    function scrollToTop() {
+      try {
+        var rect = root.getBoundingClientRect();
+        if (rect.top < 0) root.scrollIntoView({ block: 'start' });
+      } catch (e) { /* ignore */ }
+    }
+
+    function setTool(t) {
+      if (t !== 'invoice' && t !== 'estimate') return;
+      if (toolOpt !== 'both' && t !== toolOpt) return;
+      if (state.tool === t) return;
+      state.tool = t;
+      state.search = '';
+      state.saveError = '';
+      render();
+      scrollToTop();
+    }
+
+    function setView(v) {
+      state.view = v === 'saved' ? 'saved' : 'edit';
+      render();
+      scrollToTop();
+    }
+
+    function toggleBiz() {
+      state.showBiz = !state.showBiz;
+      if (state.showBiz && !state.bizBuilt) {
+        bizPanel.innerHTML = bizPanelHTML();
+        state.bizBuilt = true;
+      }
+      bizPanel.hidden = !state.showBiz;
+      var bizBtn = root.querySelector('[data-act="toggle-biz"]');
+      if (bizBtn) bizBtn.setAttribute('aria-expanded', state.showBiz ? 'true' : 'false');
+    }
+
+    function markDirty() {
+      var type = state.tool;
+      state.dirty[type] = true;
+      updateSaveState();
+      var doc = state.drafts[type];
+      if (doc && doc.saved) scheduleAutoSave(type);
+    }
+
+    function addLine() {
+      var doc = currentDraft();
+      doc.lines.push(blankLine());
+      refreshLines();
+      updateTotalsUI();
+      clearError();
+      markDirty();
+      var idx = doc.lines.length - 1;
+      var wrap = root.querySelector('[data-role="lines"]');
+      var last = wrap ? wrap.querySelector('.jm-line[data-i="' + idx + '"]') : null;
+      if (last) {
+        try {
+          last.scrollIntoView({ block: 'nearest' });
+          var sel = last.querySelector('select');
+          if (sel) sel.focus();
+        } catch (e) { /* ignore */ }
+      }
+    }
+
+    function removeLine(i) {
+      var doc = currentDraft();
+      if (isNaN(i) || i < 0 || i >= doc.lines.length) return;
+      doc.lines.splice(i, 1);
+      if (!doc.lines.length) doc.lines.push(blankLine());
+      refreshLines();
+      updateTotalsUI();
+      markDirty();
+    }
+
+    function saveCurrent() {
+      var doc = state.drafts[state.tool];
+      if (!doc) return false;
+      if (!doc.customer.name || !String(doc.customer.name).trim()) {
+        showError('Add a customer name first.');
+        return false;
+      }
+      clearError();
+      state.saveError = '';
+      var ok = persist(doc);
+      if (!ok) state.saveError = 'Could not save on this device. Storage may be full or blocked.';
+      state.dirty[state.tool] = false;
+      clearTimeout(state.saveTimers[state.tool]);
+      updateSaveState();
+      updateCounts();
+      return ok;
+    }
+
+    // Save and refresh the editor shell (used when a new doc becomes saved).
+    function saveAndRender() {
+      var doc = state.drafts[state.tool];
+      if (!doc) return false;
+      var wasSaved = doc.saved;
+      if (!saveCurrent()) return false;
+      if (!wasSaved) {
+        var isInv = doc.type !== 'estimate';
+        var noun = isInv ? 'invoice' : 'estimate';
+        // Re-render so the "Delete this" button appears; focus is not in a field after clicking Save.
+        mainEl.innerHTML = editorHTML();
+        updateTotalsUI();
+        updateStatusUI();
+        updateSaveState();
+        void noun;
+      }
+      return true;
+    }
+
+    function printCurrent() {
+      if (!saveAndRender()) return;
+      printDocument(state.drafts[state.tool], business);
+    }
+
+    function newBlank(type) {
+      va

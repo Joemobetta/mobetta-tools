@@ -10,7 +10,7 @@ Open `index.html` at the repo root to see the hub page that links to the tools.
 | Folder | What it is |
 | --- | --- |
 | `invoicing/` | Invoice and estimate maker. Customer info, line items, tax, amount paid, balance due, status (draft/sent/paid), estimates with deposit and status (draft/sent/accepted/declined), saved list with search and totals, Print / Save as PDF, works offline as an installable app (PWA). |
-| `payroll/` | **Not in this repository yet.** The Solo Paycheck app from the earlier chat was not visible when this repo was first published, so it was not added. Nothing here is invented. Add its files to `payroll/` and link to `payroll/index.html` from the root `index.html`. |
+| `payroll/` | Solo Paycheck. Paycheck calculator for Joseph's W-2 salary from the S corp: federal and Missouri withholding, employer cost, saved pay runs with year-to-date totals, printable pay stubs and PDFs, year-end W-2 worksheet (boxes 1–6), editable 2026 figures, works offline as an installable app (PWA). |
 
 ## Run each one locally
 
@@ -30,7 +30,20 @@ The service worker (offline support) needs `http://localhost` or HTTPS. Plain `h
 
 **Payroll (Solo Paycheck)**
 
-Not added yet. The same steps apply once its files are in `payroll/`.
+```bash
+cd payroll
+python3 -m http.server 3000
+# then open http://localhost:3000/
+```
+
+Or with Node: run `npx serve payroll` from the repo root, or `node server.js` inside `payroll/` (uses port 3000, or the `PORT` value).
+
+Tests for the calculation engine (no dependencies, Node 18+):
+
+```bash
+cd payroll
+node --test tests/calc.test.mjs
+```
 
 ## Mount the invoice/estimate tool inside another page (for example the admin area)
 
@@ -96,6 +109,106 @@ In the admin page (inside the area that is only shown after login):
 - **Printing:** the print sheet is placed in `#jm-print-root` on `<body>` and a `body.jm-printing` class hides the rest of the page while printing. Do not remove these in the admin site's CSS.
 - **Offline:** the service worker is registered only by the standalone page (`invoicing/index.html`), not by `mount()`.
 - **Stand-alone page:** `invoicing/index.html` is the full app with the PWA manifest and service worker.
+
+## Mount the payroll tool (Solo Paycheck) inside another page
+
+The payroll app is built to be embedded too. All its styles are scoped under `.sp-app`, its data is
+saved in `localStorage`, and printing uses `#printArea` on `<body>` with the class `body.sp-printing`.
+
+### 1. Copy the files into the admin site
+
+Copy these files from `payroll/` into the admin site (for example under `/tools/payroll/`):
+
+- `styles.css`
+- `calc.js`
+- `pdf.js`
+- `app.js`
+- `icons/` (if you want the logo in the header)
+
+The icons are optional for the header; the manifest and service worker are only for the standalone page.
+
+### 2. Add the container and load the files
+
+In the admin page (inside the area that is only shown after login):
+
+```html
+<link rel="stylesheet" href="/tools/payroll/styles.css">
+
+<div id="payroll"></div>
+
+<script src="/tools/payroll/calc.js"></script>
+<script src="/tools/payroll/pdf.js"></script>
+<script src="/tools/payroll/app.js"></script>
+<script>
+  var payroll = SoloPaycheck.mount(document.getElementById('payroll'), {
+    storageKey: 'solo-paycheck-v1',       // change if the admin site needs its own data storage
+    initialTab: 'pay',                    // 'pay', 'runs', 'yearend', or 'settings'
+    iconBase: '/tools/payroll/icons/'     // folder that holds icon-192.png
+  });
+</script>
+```
+
+Load `calc.js` and `pdf.js` before `app.js`. If you also mount the invoicing tool, load
+`invoicing/app.js` first, then `calc.js`, `pdf.js`, and payroll `app.js`. After that,
+`JoegettaMobetta.mountPayroll(container, options)` is the same function as `SoloPaycheck.mount`:
+
+```html
+<div id="invoicing"></div>
+<div id="payroll"></div>
+
+<script src="/tools/invoicing/app.js"></script>
+<script src="/tools/payroll/calc.js"></script>
+<script src="/tools/payroll/pdf.js"></script>
+<script src="/tools/payroll/app.js"></script>
+<script>
+  var invoicing = JoegettaMobetta.mount(document.getElementById('invoicing'), { tool: 'both' });
+  var payroll = JoegettaMobetta.mountPayroll(document.getElementById('payroll'), {
+    iconBase: '/tools/payroll/icons/'
+  });
+</script>
+```
+
+`mount(container, options)` fills the container and returns a small controller:
+
+| Call | What it does |
+| --- | --- |
+| `payroll.setTab('runs')` | Switch between `'pay'`, `'runs'`, `'yearend'`, and `'settings'`. |
+| `payroll.getRuns()` | Get saved pay runs as plain objects. |
+| `payroll.getSettings()` | Get the current editable figures. |
+| `payroll.getTotals(year?)` | Get year-to-date totals for a tax year (default: the selected year). |
+| `payroll.destroy()` | Remove the tool from the page and its document listeners. |
+
+### 3. Options
+
+| Option | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `storageKey` | any string | `'solo-paycheck-v1'` | Key for `localStorage`. Change it if the admin site shares the domain with the standalone tool and needs separate data. |
+| `initialTab` | `'pay'`, `'runs'`, `'yearend'`, `'settings'` | `'pay'` | First tab shown. |
+| `iconBase` | folder path with a trailing `/` | `'icons/'` | Where `icon-192.png` is loaded from for the header logo. Set it when the admin page is in a different folder than the copied icons. |
+
+### 4. Notes
+
+- **Login:** the tool has no login of its own. The admin site's login controls who can reach the page that calls `mount()`.
+- **Data:** saved pay runs and settings live on the device in `localStorage` under `storageKey` (not shared between devices). Nothing is sent anywhere.
+- **Printing:** the print sheet is placed in `#printArea` on `<body>` and a `body.sp-printing` class hides the rest of the page while printing. Do not remove these in the admin site's CSS.
+- **Offline:** the service worker is registered only by the standalone page (`payroll/index.html`), not by `mount()`.
+- **Standalone page:** `payroll/index.html` mounts the app into `#app` and registers the service worker and manifest.
+- **Estimates only:** the app does not file payroll taxes or forms. Current figures are 2026 defaults and are editable in Settings.
+
+## Files in `payroll/`
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | Standalone page that mounts the app and registers the service worker. |
+| `app.js` | App logic, storage, stubs, W-2 worksheet, settings, and the `SoloPaycheck.mount()` hook. |
+| `calc.js` | Paycheck calculation engine (federal, Missouri, employer taxes, year totals, W-2 boxes). |
+| `pdf.js` | Small dependency-free PDF builder for pay stubs and the W-2 worksheet. |
+| `styles.css` | App styles (scoped under `.sp-app`) and print sheet styles. |
+| `sw.js` | Service worker for offline use. |
+| `manifest.webmanifest` | PWA manifest. |
+| `icons/` | App icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`). |
+| `server.js` | Local static file server (no dependencies). |
+| `tests/calc.test.mjs` | Calculation tests (Node's built-in test runner). |
 
 ## Files in `invoicing/`
 

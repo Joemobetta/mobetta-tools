@@ -1,0 +1,291 @@
+/* Solo Paycheck - mobile first, plain design
+   App styles are scoped under .sp-app so the tool can be mounted inside another
+   site's admin page without leaking styles. Print styles (#printArea and
+   body.sp-printing) are global because the print sheet lives on <body>. */
+
+body.sp-standalone {
+  margin: 0;
+  background: #f4f6f3;
+  padding-bottom: 76px; /* room for bottom tabs */
+}
+
+.sp-app {
+  --green: #14532d;
+  --green-2: #166534;
+  --green-soft: #e8f3ec;
+  --ink: #18211b;
+  --muted: #5b675f;
+  --line: #d8e0da;
+  --bg: #f4f6f3;
+  --card: #ffffff;
+  --red: #b42318;
+  --red-soft: #fdecea;
+  --amber-soft: #fff7e0;
+  --radius: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-size: 16px;
+  line-height: 1.45;
+  padding-bottom: 76px; /* room for bottom tabs */
+  -webkit-text-size-adjust: 100%;
+  text-align: left;
+}
+
+.sp-app *, .sp-app *::before, .sp-app *::after { box-sizing: border-box; }
+.sp-app [hidden] { display: none !important; }
+.sp-app h1, .sp-app h2, .sp-app h3 { margin: 0; line-height: 1.25; }
+.sp-app h2 { font-size: 1.05rem; }
+.sp-app p { margin: 0.35rem 0; }
+.sp-app button, .sp-app input, .sp-app select, .sp-app textarea { font: inherit; color: inherit; }
+
+.sp-app .top {
+  background: var(--green);
+  color: #fff;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+.sp-app .top-inner { max-width: 720px; margin: 0 auto; }
+.sp-app .brand { display: flex; align-items: center; gap: 10px; }
+.sp-app .brand img { border-radius: 8px; display: block; }
+.sp-app .brand h1 { font-size: 1.15rem; font-weight: 700; }
+.sp-app .brand p { margin: 0; font-size: 0.78rem; opacity: 0.85; }
+
+/* Tabs: bottom bar on phones, inline bar on wide screens */
+.sp-app .tabs {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #fff;
+  border-top: 1px solid var(--line);
+  z-index: 20;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sp-app .tabs button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 14px 4px 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+  border-top: 3px solid transparent;
+  margin-top: -1px;
+  cursor: pointer;
+}
+.sp-app .tabs button.active { color: var(--green); border-top-color: var(--green); background: var(--green-soft); }
+
+.sp-app main { max-width: 720px; margin: 0 auto; padding: 12px 12px 24px; }
+
+.sp-app .notice {
+  background: var(--amber-soft);
+  border: 1px solid #f0d48a;
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+
+.sp-app .card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.sp-app .card > h2 { margin-bottom: 10px; }
+.sp-app .muted { color: var(--muted); font-weight: 400; font-size: 0.82em; }
+
+.sp-app .grid2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.sp-app .span2 { grid-column: 1 / -1; }
+
+.sp-app .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.86rem; font-weight: 600; color: #2b352e; }
+.sp-app .field > span { font-weight: 600; }
+.sp-app .field input[type="number"], .sp-app .field input[type="date"], .sp-app .field input[type="text"], .sp-app .field select, .sp-app .field textarea {
+  width: 100%;
+  padding: 10px 10px;
+  border: 1px solid #b8c4bb;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 400;
+  min-height: 44px;
+}
+.sp-app .field textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.82rem; min-height: 140px; }
+.sp-app .field input:focus, .sp-app .field select:focus, .sp-app .field textarea:focus, .sp-app .btn:focus-visible, .sp-app .tabs button:focus-visible {
+  outline: 2px solid var(--green-2);
+  outline-offset: 1px;
+}
+.sp-app .money-input { position: relative; }
+.sp-app .money-input span {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-weight: 500; pointer-events: none;
+}
+.sp-app .money-input input { padding-left: 26px !important; }
+.sp-app .field.check { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 500; }
+.sp-app .field.check input { width: 22px; height: 22px; flex: 0 0 auto; margin-top: 1px; accent-color: var(--green); }
+
+/* Result card */
+.sp-app .result h2 { margin-bottom: 8px; }
+.sp-app .result .sub { color: var(--muted); font-size: 0.82rem; margin: -4px 0 10px; }
+.sp-app .net-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  background: var(--green);
+  color: #fff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 4px 0 12px;
+}
+.sp-app .net-row .lbl { font-weight: 700; font-size: 1rem; }
+.sp-app .net-row .amt { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.01em; }
+
+.sp-app .rows { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.sp-app .rows td { padding: 7px 0; border-bottom: 1px solid #edf1ed; vertical-align: top; }
+.sp-app .rows tr:last-child td { border-bottom: 0; }
+.sp-app .rows td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 10px; }
+.sp-app .rows .strong td { font-weight: 700; }
+.sp-app .rows .sub-row td { color: var(--muted); font-size: 0.86rem; }
+.sp-app .rows .total td { border-top: 2px solid var(--line); font-weight: 700; padding-top: 9px; }
+.sp-app .rows .neg td:last-child { color: var(--muted); }
+.sp-app .rows .zero td:last-child { color: var(--muted); }
+
+.sp-app .group-title {
+  font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted); padding-top: 14px !important; padding-bottom: 2px !important; border-bottom: 0 !important;
+}
+
+.sp-app .note { font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
+
+.sp-app .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.sp-app .btn {
+  appearance: none;
+  border: 1px solid #b8c4bb;
+  background: #fff;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  min-height: 44px;
+  flex: 1 1 auto;
+}
+.sp-app .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+.sp-app .btn.primary:hover { background: var(--green-2); }
+.sp-app .btn.danger { color: var(--red); border-color: #e3b5b0; background: #fff; }
+.sp-app .btn.small { padding: 7px 10px; min-height: 36px; font-size: 0.84rem; flex: 0 0 auto; }
+.sp-app .btn:active { transform: translateY(1px); }
+
+.sp-app .error-box {
+  background: var(--red-soft); border: 1px solid #efb4ad; color: var(--red);
+  border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; font-size: 0.88rem;
+}
+
+/* Runs tab */
+.sp-app .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sp-app .toolbar label { font-weight: 600; font-size: 0.9rem; }
+.sp-app .toolbar select { padding: 8px 10px; border-radius: 8px; border: 1px solid #b8c4bb; background: #fff; min-height: 42px; }
+
+.sp-app .run-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+.sp-app .run-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.sp-app .run-date { font-weight: 700; }
+.sp-app .run-meta { color: var(--muted); font-size: 0.82rem; }
+.sp-app .run-figs { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.88rem; margin: 6px 0 8px; }
+.sp-app .run-figs b { font-variant-numeric: tabular-nums; }
+.sp-app .run-btns { display: flex; gap: 8px; }
+.sp-app .run-btns .btn { flex: 0 0 auto; padding: 8px 12px; min-height: 38px; font-size: 0.85rem; }
+
+.sp-app .empty { text-align: center; color: var(--muted); padding: 22px 10px; font-size: 0.92rem; }
+
+/* Year-end W-2 boxes */
+.sp-app .w2box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.sp-app .w2cell { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fbfcfb; }
+.sp-app .w2cell .b { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.sp-app .w2cell .n { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sp-app .w2cell .d { font-size: 0.76rem; color: var(--muted); }
+
+/* Settings tab */
+.sp-app .settings-section h3 { font-size: 0.98rem; margin-bottom: 2px; }
+.sp-app .src { font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; }
+.sp-app .editable-tag {
+  display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  background: var(--green-soft); color: var(--green); border-radius: 5px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px;
+}
+.sp-app details.table-edit { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: #fbfcfb; }
+.sp-app details.table-edit summary { cursor: pointer; font-weight: 600; font-size: 0.88rem; padding: 4px 0; }
+.sp-app details.table-edit .hint { font-size: 0.78rem; color: var(--muted); margin: 4px 0 8px; }
+
+/* Modal */
+.sp-app .modal { position: fixed; inset: 0; background: rgba(15, 23, 18, 0.55); z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 12px; overflow-y: auto; }
+.sp-app .modal[hidden] { display: none; }
+.sp-app .modal-box { background: #fff; border-radius: 14px; width: 100%; max-width: 680px; padding: 14px; margin: 10px 0 40px; }
+.sp-app .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.sp-app .modal-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+.sp-app .modal-actions .btn { flex: 1 1 0; }
+
+/* Document look (stub + W-2) */
+.sp-app .doc { border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: 0.88rem; }
+.sp-app .doc h2 { font-size: 1.05rem; }
+.sp-app .doc h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 14px 0 4px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.sp-app .doc .doc-sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 8px; }
+.sp-app .doc .doc-foot { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.76rem; color: var(--muted); }
+.sp-app .inline-doc { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+
+/* Toast */
+.sp-app .toast {
+  position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%);
+  background: #18211b; color: #fff; padding: 10px 16px; border-radius: 999px;
+  font-size: 0.88rem; font-weight: 600; z-index: 60; max-width: 90vw; text-align: center;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+}
+.sp-app .toast[hidden] { display: none; }
+
+.sp-app .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Print-only area */
+#printArea { display: none; }
+
+@media (min-width: 640px) {
+  .sp-app .grid2 { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 760px) {
+  body.sp-standalone { padding-bottom: 24px; }
+  .sp-app { padding-bottom: 24px; }
+  .sp-app .tabs {
+    position: static;
+    max-width: 720px;
+    margin: 12px auto 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 0;
+  }
+  .sp-app .tabs button { padding: 11px 8px; border-top: 0; border-bottom: 3px solid transparent; margin: 0; }
+  .sp-app .tabs button.active { border-bottom-color: var(--green); border-top-color: transparent; }
+  .sp-app main { padding-top: 12px; }
+  .sp-app .toast { bottom: 30px; }
+}
+
+/* ============ PRINT ============ */
+@media print {
+  @page { margin: 0.6in; }
+  body.sp-printing { background: #fff; padding: 0; font-size: 11pt; }
+  body.sp-printing > *:not(#printArea) { display: none !important; }
+  body.sp-printing #printArea { display: block !important; color: #000; }
+  #printArea .doc { border: 0; padding: 0; border-radius: 0; font-size: 10.5pt; max-width: 100%; }
+  #printArea .doc h2 { font-size: 15pt; }
+  #printArea .doc h3 { color: #000; border-bottom: 1pt solid #000; font-size: 8.5pt; margin-top: 12pt; }
+  #printArea .rows { width: 100%; border-collapse: collapse; }
+  #printArea .rows td { padding: 3.5pt 0; border-bottom: 0.5pt solid #bbb; }
+  #printArea .rows td:last-child { text-align: right; padding-left: 10px; white-space: nowrap; }
+  #printArea .rows .total td { border-top: 2px solid #000; font-weight: 700; }
+  #printArea .rows .strong td { font-weight: 700; }
+  #printArea .group-title { font-size: 8pt; font-weight: 700; text-transform: uppercase; padding-top: 10pt !important; border-bottom: 0 !important; }
+  #printArea .net-row { display: flex; justify-content: space-between; background: #eee !important; color: #000; border: 1pt solid #000; padding: 8pt 10pt; margin: 8pt 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #printArea .net-row .amt { font-size: 15pt; font-weight: 700; }
+  #printArea .w2box { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt; }
+  #printArea .w2cell { border: 1pt solid #000; border-radius: 0; background: #fff; padding: 6pt 8pt; break-inside: avoid; }
+  #printArea .doc-foot { color: #000; }
+  #printArea .note, #printArea .doc-sub, #printArea .w2cell .d { color: #222; }
+  #printArea a { color: #000; text-decoration: none; }
+}

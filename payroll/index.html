@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Solo Paycheck - Joegetta Mobetta LLC</title>
+  <meta name="description" content="Simple paycheck calculator for Joseph Goree's W-2 salary from Joegetta Mobetta LLC. Federal and Missouri withholding, employer cost, pay stubs, and a W-2 worksheet.">
+  <meta name="theme-color" content="#14532d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Solo Paycheck">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="sp-standalone">
+  <div id="app"></div>
+  <noscript>Solo Paycheck needs JavaScript. Turn it on in your browser.</noscript>
+
+  <script src="calc.js"></script>
+  <script src="pdf.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // Standalone page: mount the app into #app.
+    window.spApp = SoloPaycheck.mount(document.getElementById('app'));
+
+    // Offline support (PWA). Only for the standalone page, not for embedded mounts.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Solo Paycheck - Joegetta Mobetta LLC",
+  "short_name": "Solo Paycheck",
+  "description": "Payroll estimate tool for Joseph Goree's W-2 salary from Joegetta Mobetta LLC: federal and Missouri withholding, employer cost, pay stubs, year-end W-2 worksheet.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6f3",
+  "theme_color": "#14532d",
+  "lang": "en-US",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
